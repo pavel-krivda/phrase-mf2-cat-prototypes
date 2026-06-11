@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ICU MF2 — Configurator (building × count × gender)</title>
+  <style>
+    :root {
+      --bg:        #0d1117;
+      --panel:     #131920;
+      --panel2:    #181f2b;
+      --border:    #1e2a3a;
+      --border2:   #263447;
+      --text:      #cdd5e0;
+      --text-sec:  #6b7f96;
+      --text-dim:  #3d5068;
+      --blue:      #3b82f6;
+      --blue-lt:   #60a5fa;
+      --teal:      #0ea5e9;
+      --teal-lt:   #38bdf8;
+      --purple:    #7c3aed;
+      --purple-lt: #a78bfa;
+      --rose:      #fb7185;
+      --green:     #22c55e;
+      --orange:    #f59e0b;
+      --col1: rgba(14,165,233,.13);
+      --col2: rgba(168,85,247,.13);
+      --col3: rgba(251,113,133,.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg); min-height: 100vh;
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 40px 20px;
+    }
+
+    /* ── PANEL ── */
+    .panel {
+      width: 380px;
+      background: var(--panel);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border2);
+      box-shadow: 0 12px 40px rgba(0,0,0,.6);
+    }
+
+    /* ── HEADER ── */
+    .panel-hdr {
+      display: flex; align-items: center; gap: 7px;
+      padding: 12px 14px 11px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mf2-badge {
+      background: #1d4ed8; color: #bfdbfe;
+      padding: 2px 6px; border-radius: 3px;
+      font-size: 9px; font-weight: 700; letter-spacing: .4px; flex-shrink: 0;
+    }
+    .panel-title { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+    .panel-close {
+      width: 20px; height: 20px; border: none; background: none;
+      color: var(--text-dim); cursor: pointer; font-size: 14px; line-height: 1;
+      display: flex; align-items: center; justify-content: center; border-radius: 3px;
+    }
+    .panel-close:hover { background: var(--border2); color: var(--text-sec); }
+
+    /* ── TABS ── */
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab {
+      flex: 1; text-align: center; padding: 8px 0;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+      color: var(--text-sec); border-bottom: 2px solid transparent;
+      transition: color .15s, border-color .15s;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--blue-lt); }
+
+    /* ── PREVIEW ── */
+    .preview-wrap {
+      padding: 14px 14px 14px;
+      border-bottom: 1px solid var(--border);
+      min-height: 56px;
+    }
+    .preview-text { font-size: 14px; line-height: 1.65; color: var(--text); }
+
+    /* ── MATCHED VARIANT ── */
+    .match-row {
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .match-lbl {
+      font-size: 9px; text-transform: uppercase; letter-spacing: .4px;
+      color: var(--text-dim); flex-shrink: 0;
+    }
+    .match-keys { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+    .mk {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 11px; font-weight: 600;
+      padding: 2px 7px; border-radius: 3px;
+    }
+    .mk.c1 { background: var(--col1); color: var(--teal-lt);  border: 1px solid rgba(14,165,233,.28); }
+    .mk.c2 { background: var(--col2); color: var(--purple-lt); border: 1px solid rgba(168,85,247,.28); }
+    .mk.c3 { background: var(--col3); color: var(--rose);      border: 1px solid rgba(251,113,133,.28); }
+    .mk.wc { font-style: italic; }
+    .mk-x  { color: var(--text-dim); font-size: 11px; }
+    .match-row-ref {
+      margin-left: auto; font-size: 10px; color: var(--text-sec); white-space: nowrap;
+    }
+
+    /* ── VARIABLES ── */
+    .vars { padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+
+    .var-item { display: flex; flex-direction: column; gap: 5px; padding-left: 9px; }
+    .var-item.v1 { border-left: 2px solid rgba(14,165,233,.45); }
+    .var-item.v2 { border-left: 2px solid rgba(168,85,247,.45); }
+    .var-item.v3 { border-left: 2px solid rgba(251,113,133,.45); }
+
+    /* Label row */
+    .var-label { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .var-name {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 12px; font-weight: 600;
+    }
+    .var-name.c1 { color: var(--teal-lt); }
+    .var-name.c2 { color: var(--purple-lt); }
+    .var-name.c3 { color: var(--rose); }
+    .var-dot { color: var(--text-dim); font-size: 12px; }
+    .fn-tag  { font-family: 'Consolas', 'Courier New', monospace; font-size: 11px; color: var(--text-sec); }
+    .fn-badge {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 10px; padding: 1px 5px; border-radius: 3px; border: 1px solid;
+    }
+    .fn-badge.string { color: var(--teal-lt);   border-color: rgba(14,165,233,.35);  background: #071620; }
+    .fn-badge.plural { color: var(--orange);     border-color: rgba(245,158,11,.35);  background: #1c1000; }
+
+    /* Resolved plural badge (right-aligned) */
+    .plural-res {
+      margin-left: auto;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 3px;
+    }
+    .plural-res.c2 { color: var(--purple-lt); background: var(--col2); border: 1px solid rgba(168,85,247,.2); }
+
+    /* Select dropdown */
+    .var-select {
+      width: 100%; background: var(--panel2); border: 1px solid var(--border2);
+      border-radius: 6px; color: var(--text);
+      padding: 7px 32px 7px 10px; font-size: 13px; font-family: inherit;
+      outline: none; transition: border-color .15s;
+      appearance: none; cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7f96' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+      background-size: 12px;
+    }
+    .var-select.c1:focus { border-color: var(--teal); }
+    .var-select.c2:focus { border-color: var(--purple-lt); }
+    .var-select.c3:focus { border-color: var(--rose); }
+
+    /* Number input */
+    .var-input {
+      width: 100%; background: var(--panel2); border: 1px solid var(--border2);
+      border-radius: 6px; color: var(--text);
+      padding: 7px 10px; font-size: 13px; font-family: inherit;
+      outline: none; transition: border-color .15s;
+    }
+    .var-input.c2:focus { border-color: var(--purple-lt); }
+
+    /* Hint */
+    .var-hint { font-size: 10px; color: var(--text-dim); }
+
+    /* ── CZECH PLURAL REFERENCE ── */
+    .ref {
+      border-top: 1px solid var(--border);
+      padding: 9px 14px 12px;
+    }
+    .ref-title {
+      font-size: 9px; text-transform: uppercase; letter-spacing: .4px;
+      color: var(--text-dim); margin-bottom: 7px;
+    }
+    .ref-grid {
+      display: grid; grid-template-columns: 44px 1fr;
+      gap: 3px 8px; font-size: 11px;
+    }
+    .ref-key { font-family: 'Consolas', monospace; font-weight: 600; color: var(--orange); }
+    .ref-val { color: var(--text-sec); }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div class="panel">
+
+  <!-- Header -->
+  <div class="panel-hdr">
+    <span class="mf2-badge">ICU MF2</span>
+    <span class="panel-title">ICU message preview</span>
+    <button class="panel-close">✕</button>
+  </div>
+
+  <!-- Source / Target tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('source', this)">Source (en)</div>
+    <div class="tab" onclick="switchTab('target', this)">Target (cs)</div>
+  </div>
+
+  <!-- Preview -->
+  <div class="preview-wrap">
+    <div class="preview-text" id="preview">—</div>
+  </div>
+
+  <!-- Matched variant -->
+  <div class="match-row">
+    <span class="match-lbl">Matched variant</span>
+    <div class="match-keys" id="matchKeys"></div>
+    <span class="match-row-ref" id="matchRowRef"></span>
+  </div>
+
+  <!-- Variables -->
+  <div class="vars">
+
+    <!-- $building :string -->
+    <div class="var-item v1">
+      <div class="var-label">
+        <span class="var-name c1">$building</span>
+        <span class="var-dot">·</span>
+        <span class="fn-tag">string</span>
+        <span class="fn-badge string">:string</span>
+      </div>
+      <select class="var-select c1" id="v-building" onchange="update()">
+        <option value="theatre">theatre</option>
+        <option value="restaurant">restaurant</option>
+        <option value="other">other</option>
+      </select>
+    </div>
+
+    <!-- $count :plural -->
+    <div class="var-item v2">
+      <div class="var-label">
+        <span class="var-name c2">$count</span>
+        <span class="var-dot">·</span>
+        <span class="fn-tag">number</span>
+        <span class="fn-badge plural">:plural</span>
+        <span class="plural-res c2" id="res-count">→ one</span>
+      </div>
+      <input type="number" class="var-input c2" id="v-count"
+             value="1" min="0" step="0.1" oninput="update()">
+      <span class="var-hint" id="hint-count">Czech: 1 → one</span>
+    </div>
+
+    <!-- $gender :string -->
+    <div class="var-item v3">
+      <div class="var-label">
+        <span class="var-name c3">$gender</span>
+        <span class="var-dot">·</span>
+        <span class="fn-tag">string</span>
+        <span class="fn-badge string">:string</span>
+      </div>
+      <select class="var-select c3" id="v-gender" onchange="update()">
+        <option value="female">female</option>
+        <option value="other">other</option>
+      </select>
+    </div>
+
+  </div>
+
+  <!-- Czech plural reference -->
+  <div class="ref">
+    <div class="ref-title">Czech plural rules · $count</div>
+    <div class="ref-grid">
+      <span class="ref-key">one</span>  <span class="ref-val">n = 1</span>
+      <span class="ref-key">few</span>  <span class="ref-val">n = 2, 3, 4</span>
+      <span class="ref-key">many</span> <span class="ref-val">n has decimal — try 1.5</span>
+      <span class="ref-key">*</span>    <span class="ref-val">n = 0 or n ≥ 5</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Same 17 variants as cat-theatre.html
+const variants = [
+  { row:1,  k1:'theatre',    k2:'one',  k3:'female', src:'You need one actress for this.',         tgt:'Na to potřebuješ jednu herečku.' },
+  { row:2,  k1:'theatre',    k2:'one',  k3:'*',      src:'You need one actor for this.',           tgt:'Na to potřebuješ jednoho herce.' },
+  { row:3,  k1:'theatre',    k2:'few',  k3:'female', src:'You need {$count} actresses for this.',  tgt:'Na to potřebuješ {$count} herečky.' },
+  { row:4,  k1:'theatre',    k2:'few',  k3:'*',      src:'You need {$count} actors for this.',     tgt:'Na to potřebuješ {$count} herce.' },
+  { row:5,  k1:'theatre',    k2:'many', k3:'female', src:'You need {$count} actresses for this.',  tgt:'Na to potřebuješ {$count} herečky.' },
+  { row:6,  k1:'theatre',    k2:'many', k3:'*',      src:'You need {$count} actors for this.',     tgt:'Na to potřebuješ {$count} herce.' },
+  { row:7,  k1:'theatre',    k2:'*',    k3:'female', src:'You need {$count} actresses for this.',  tgt:'Na to potřebuješ {$count} hereček.' },
+  { row:8,  k1:'theatre',    k2:'*',    k3:'*',      src:'You need {$count} actors for this.',     tgt:'Na to potřebuješ {$count} herců.' },
+  { row:9,  k1:'restaurant', k2:'one',  k3:'female', src:'You need one waitress for this.',        tgt:'Na to potřebuješ jednu servírku.' },
+  { row:10, k1:'restaurant', k2:'one',  k3:'*',      src:'You need one waiter for this.',          tgt:'Na to potřebuješ jednoho číšníka.' },
+  { row:11, k1:'restaurant', k2:'few',  k3:'female', src:'You need {$count} waitresses for this.', tgt:'Na to potřebuješ {$count} servírky.' },
+  { row:12, k1:'restaurant', k2:'few',  k3:'*',      src:'You need {$count} waiters for this.',    tgt:'Na to potřebuješ {$count} číšníky.' },
+  { row:13, k1:'restaurant', k2:'many', k3:'female', src:'You need {$count} waitresses for this.', tgt:'Na to potřebuješ {$count} servírky.' },
+  { row:14, k1:'restaurant', k2:'many', k3:'*',      src:'You need {$count} waiters for this.',    tgt:'Na to potřebuješ {$count} číšníky.' },
+  { row:15, k1:'restaurant', k2:'*',    k3:'female', src:'You need {$count} waitresses for this.', tgt:'Na to potřebuješ {$count} servírek.' },
+  { row:16, k1:'restaurant', k2:'*',    k3:'*',      src:'You need {$count} waiters for this.',    tgt:'Na to potřebuješ {$count} číšníků.' },
+  { row:17, k1:'*',          k2:'*',    k3:'*',      src:'You need nothing for this.',             tgt:'Na to nepotřebuješ nic.' },
+];
+
+let activeTab = 'source';
+
+// Czech plural categories
+function czechPlural(n) {
+  if (!Number.isFinite(n)) return '*';
+  if (!Number.isInteger(n)) return 'many';
+  if (n === 1)              return 'one';
+  if (n >= 2 && n <= 4)     return 'few';
+  return '*';
+}
+
+function czechHint(n, cat) {
+  if (!Number.isFinite(n)) return 'invalid';
+  const labels = { one:'one', few:'few', many:'many (decimal)', '*':'other (0 or 5+)' };
+  return `${n} → ${labels[cat] || cat}`;
+}
+
+// MF2 3-way variant lookup: variants ordered most-specific first, first match wins
+function findVariant(c1, c2, c3) {
+  return variants.find(v =>
+    (v.k1 === c1 || v.k1 === '*') &&
+    (v.k2 === c2 || v.k2 === '*') &&
+    (v.k3 === c3 || v.k3 === '*')
+  );
+}
+
+function resolve(text, count) {
+  return text.replace(/\{\$count\}/g, count);
+}
+
+function chipHtml(k, col) {
+  const wc = k === '*';
+  return `<span class="mk c${col}${wc ? ' wc' : ''}">${k}</span>`;
+}
+
+function update() {
+  const building = document.getElementById('v-building').value;
+  const countRaw = parseFloat(document.getElementById('v-count').value);
+  const gender   = document.getElementById('v-gender').value;
+
+  const countN  = isNaN(countRaw) ? NaN : countRaw;
+  const countCat = czechPlural(countN);
+
+  // Plural resolved badge
+  document.getElementById('res-count').textContent = '→ ' + countCat;
+  document.getElementById('hint-count').textContent =
+    'Czech: ' + (isNaN(countN) ? '?' : czechHint(countN, countCat));
+
+  // Find matching variant
+  const v = findVariant(building, countCat, gender);
+
+  // Variant chips
+  const keysEl = document.getElementById('matchKeys');
+  const refEl  = document.getElementById('matchRowRef');
+  if (v) {
+    keysEl.innerHTML =
+      chipHtml(v.k1, 1) +
+      `<span class="mk-x">×</span>` +
+      chipHtml(v.k2, 2) +
+      `<span class="mk-x">×</span>` +
+      chipHtml(v.k3, 3);
+    refEl.textContent = '→ row ' + v.row + ' in table';
+  } else {
+    keysEl.innerHTML = '<span style="color:var(--text-dim);font-size:11px">no match</span>';
+    refEl.textContent = '';
+  }
+
+  // Preview
+  const previewEl = document.getElementById('preview');
+  if (v) {
+    const raw = activeTab === 'target' ? v.tgt : v.src;
+    previewEl.textContent = resolve(raw, isNaN(countN) ? '?' : countN);
+  } else {
+    previewEl.textContent = '—';
+  }
+}
+
+function switchTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  update();
+}
+
+update();
+</script>
+</body>
+</html>

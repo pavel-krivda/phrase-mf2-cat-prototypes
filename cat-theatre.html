@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CAT Editor — ICU MF2 · 3 selectors</title>
+  <style>
+    :root {
+      --bg:        #0d1117;
+      --surface:   #131920;
+      --surface2:  #181f2b;
+      --row-hover: #16202e;
+      --row-sel:   #1a2f52;
+      --border:    #1e2a3a;
+      --border2:   #263447;
+      --text:      #cdd5e0;
+      --text-sec:  #6b7f96;
+      --text-dim:  #3d5068;
+      --blue:      #3b82f6;
+      --blue-lt:   #60a5fa;
+      --teal:      #0ea5e9;
+      --teal-lt:   #38bdf8;
+      --purple:    #7c3aed;
+      --purple-lt: #a78bfa;
+      --rose:      #fb7185;
+      --green:     #22c55e;
+      --orange:    #f59e0b;
+      /* Three selector column tints */
+      --col1: rgba(14,165,233,.12);   /* teal  — $building */
+      --col2: rgba(168,85,247,.12);   /* purple — $count   */
+      --col3: rgba(251,113,133,.10);  /* rose  — $gender   */
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg); color: var(--text); font-size: 12px;
+      height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      height: 40px; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 12px; display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .logo { width: 26px; height: 26px; background: var(--blue); border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 11px; color: #fff; flex-shrink: 0; }
+    .bc { font-size: 11px; color: var(--text-sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bc b { color: var(--text); font-weight: 400; }
+    .proto-tag { flex-shrink: 0; background: var(--orange); color: #1c0a00;
+      padding: 2px 6px; border-radius: 3px; font-size: 9px; font-weight: 700; letter-spacing: .4px; }
+    .topbar-r { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .tm-pills { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .tm-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-btn { background: var(--green); color: #052e16; border: none; border-radius: 4px;
+      padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .avatar { width: 26px; height: 26px; background: var(--blue); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; color: #fff; }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      height: 36px; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 10px; display: flex; align-items: center; gap: 1px; flex-shrink: 0;
+    }
+    .tb { width: 28px; height: 28px; border: none; background: none; color: var(--text-sec);
+      border-radius: 3px; cursor: pointer; font-size: 12px;
+      display: flex; align-items: center; justify-content: center; }
+    .tb:hover { background: var(--border2); color: var(--text); }
+    .tb-sep { width: 1px; height: 18px; background: var(--border2); margin: 0 4px; }
+
+    /* ── MAIN ── */
+    .main { flex: 1; display: flex; overflow: hidden; }
+
+    /* ── EDITOR ── */
+    .editor { flex: 1; display: flex; flex-direction: column; overflow: hidden;
+      min-width: 0; border-right: 1px solid var(--border); }
+
+    /* Filter row */
+    .filter-row {
+      height: 34px; flex-shrink: 0; display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .fc { border-right: 1px solid var(--border); padding: 0 10px;
+      display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dim); }
+    .fc input { flex: 1; background: none; border: none; outline: none;
+      color: var(--text-sec); font-size: 11px; font-family: inherit; }
+    .fc-clear { padding: 0 10px; display: flex; align-items: center;
+      font-size: 10px; color: var(--text-dim); cursor: pointer; white-space: nowrap; }
+
+    .seg-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .seg-scroll { flex: 1; overflow-y: auto; }
+
+    /* ── ICU MF2 GROUP ── */
+    .icu-group { border-bottom: 2px solid #1d4ed8; }
+
+    /* ── DECLARATIONS BAR ── */
+    .decl-bar {
+      background: #0a1020; border-bottom: 1px solid #1e3a6644;
+      padding: 5px 10px;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 28px;
+    }
+    .mf2-badge-bar {
+      background: #1d4ed8; color: #bfdbfe;
+      padding: 2px 6px; border-radius: 3px;
+      font-size: 9px; font-weight: 700; letter-spacing: .4px; flex-shrink: 0;
+    }
+    .decl-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-dim); }
+    .decl-chip {
+      display: flex; align-items: center; gap: 2px; background: #0d1830;
+      border: 1px solid #3b82f633; border-radius: 3px; padding: 1px 6px;
+      font-size: 10px; font-family: monospace;
+    }
+    .dv  { color: var(--blue-lt); }
+    .df  { color: var(--purple-lt); }
+    .ds  { color: var(--text-dim); font-size: 9px; }
+    .match-sep  { color: var(--text-dim); font-size: 10px; flex-shrink: 0; }
+    .match-chip {
+      background: #001a10; border: 1px solid #22c55e33; border-radius: 3px;
+      padding: 1px 8px; font-size: 10px; color: var(--green); font-family: monospace;
+    }
+
+    /* ── COLUMN HEADERS (3 key cols) ── */
+    /* grid: row-num | $building | $count | $gender | src | tgt | meta */
+    .sel-hdr {
+      display: grid;
+      grid-template-columns: 28px 96px 58px 60px 1fr 1fr 148px;
+      background: #0c1420; border-bottom: 1px solid var(--border);
+      font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .3px;
+    }
+    .sh { padding: 3px 6px; border-right: 1px solid var(--border); display: flex; align-items: center; }
+    .sh.k  { font-family: monospace; font-size: 10px; color: var(--text-sec); }
+    .sh.c1 { background: var(--col1); }
+    .sh.c2 { background: var(--col2); }
+    .sh.c3 { background: var(--col3); }
+
+    /* ── VARIANT ROW ── */
+    .vrow {
+      display: grid;
+      grid-template-columns: 28px 96px 58px 60px 1fr 1fr 148px;
+      border-bottom: 1px solid var(--border); cursor: pointer; min-height: 28px;
+    }
+    .vrow:hover  { background: var(--row-hover); }
+    .vrow.active { background: var(--row-sel); }
+
+    /* Row number */
+    .v-num { display: flex; align-items: center; justify-content: center;
+      color: var(--text-dim); font-size: 10px; border-right: 1px solid var(--border); }
+
+    /* Key cell base */
+    .v-key {
+      padding: 3px 6px; border-right: 1px solid var(--border);
+      font-family: monospace; font-size: 11px;
+      display: flex; align-items: center;
+    }
+    .v-key.c1 { background: var(--col1); }
+    .v-key.c2 { background: var(--col2); }
+    .v-key.c3 { background: var(--col3); }
+
+    /* String select values — coloured by column */
+    .v-key.c1.ks { color: var(--teal-lt); }
+    .v-key.c3.ks { color: var(--rose); }
+
+    /* Plural category keywords — orange */
+    .v-key.kw { color: var(--orange); }
+
+    /* Wildcard — stacked * / any */
+    .v-key.wc {
+      flex-direction: column; align-items: flex-start;
+      justify-content: center; gap: 1px;
+    }
+    .k-sym { color: var(--text-dim); font-style: italic; line-height: 1; }
+    .k-any {
+      font-size: 8px; text-transform: uppercase; letter-spacing: .3px;
+      color: var(--text-dim); font-style: normal; font-family: inherit;
+    }
+
+    /* Source / target cells */
+    .v-src, .v-tgt {
+      padding: 4px 10px; border-right: 1px solid var(--border);
+      line-height: 1.45; font-size: 12px;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 2px;
+    }
+    .v-tgt { border-right: none; }
+
+    /* Placeholder chip */
+    .ph {
+      background: #1e3050; border-radius: 3px; padding: 0 5px;
+      font-size: 11px; color: var(--blue-lt); font-family: monospace; white-space: nowrap;
+    }
+
+    /* Meta column */
+    .meta {
+      display: flex; align-items: center; gap: 3px;
+      padding: 0 5px; border-left: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .radio { width: 13px; height: 13px; border: 1.5px solid var(--border2); border-radius: 50%; flex-shrink: 0; }
+    .score { min-width: 26px; text-align: center; font-size: 10px; font-weight: 600; padding: 1px 3px; }
+    .score.hi { color: var(--green); }
+    .score.md { color: var(--orange); }
+    .b-icu { background: var(--teal); color: #fff; font-size: 8px; font-weight: 700; padding: 1px 3px; border-radius: 2px; }
+    .b-mt  { background: #5b21b6; color: #c4b5fd; font-size: 8px; font-weight: 700; padding: 1px 3px; border-radius: 2px; }
+    .fallback-badge {
+      background: rgba(245,158,11,.1); color: var(--orange);
+      border: 1px solid rgba(245,158,11,.3);
+      font-size: 8px; font-weight: 600; padding: 1px 4px; border-radius: 2px;
+      text-transform: uppercase; letter-spacing: .3px; white-space: nowrap;
+    }
+    .m-acts { display: flex; gap: 1px; margin-left: auto; }
+    .mab { width: 16px; height: 16px; display: flex; align-items: center;
+      justify-content: center; color: var(--text-dim); font-size: 10px; cursor: pointer; }
+    .mab:hover { color: var(--text-sec); }
+
+    /* Visual separator between building groups (purely aesthetic) */
+    .group-sep {
+      background: #090e17; border-bottom: 1px solid var(--border);
+      padding: 3px 8px 3px 36px;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 9px; font-family: monospace; color: var(--teal-lt);
+      text-transform: uppercase; letter-spacing: .4px;
+      border-left: 2px solid rgba(14,165,233,.4);
+    }
+    .group-sep span { color: var(--text-dim); font-size: 8px; }
+
+    /* ── BOTTOM PANEL ── */
+    .bottom-panel {
+      flex-shrink: 0; border-top: 1px solid var(--border2);
+      background: var(--surface); display: flex; flex-direction: column;
+    }
+    .bp-bar {
+      height: 34px; display: flex; align-items: stretch; flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .bp-left { display: flex; align-items: stretch; }
+    .bp-tab {
+      padding: 0 14px; font-size: 11px; cursor: pointer; color: var(--text-dim);
+      display: flex; align-items: center; border-bottom: 2px solid transparent;
+    }
+    .bp-tab.active { color: var(--blue-lt); border-bottom-color: var(--blue-lt); }
+    .bp-right { margin-left: auto; display: flex; align-items: center; gap: 3px; padding: 0 10px; }
+    .bp-st {
+      padding: 0 10px; font-size: 11px; cursor: pointer; color: var(--text-dim);
+      height: 100%; display: flex; align-items: center; border-bottom: 2px solid transparent;
+    }
+    .bp-st.active { color: var(--text); border-bottom-color: var(--text-sec); }
+    .bp-pm { width: 22px; height: 22px; border: 1px solid var(--border2); border-radius: 3px;
+      background: none; color: var(--text-sec); cursor: pointer; font-size: 14px; line-height: 1; }
+    .bp-expand { width: 22px; height: 22px; border: 1px solid var(--border2); border-radius: 3px;
+      background: none; color: var(--text-sec); cursor: pointer; font-size: 11px; }
+    .bp-content {
+      padding: 14px 18px; font-size: 13px; line-height: 1.6; color: var(--text);
+      min-height: 60px; overflow-y: auto;
+    }
+
+    /* ── CAT / TM PANEL ── */
+    .cat-panel {
+      width: 270px; flex-shrink: 0; background: var(--surface);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .cat-hdr {
+      height: 34px; padding: 0 12px; display: flex; align-items: center;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; color: var(--text);
+    }
+    .cat-list { flex: 1; overflow-y: auto; }
+    .cat-row {
+      display: grid; grid-template-columns: 16px 1fr 36px 1fr;
+      border-bottom: 1px solid var(--border); cursor: pointer;
+      padding: 5px 8px; gap: 6px; align-items: center; min-height: 28px;
+    }
+    .cat-row:hover  { background: var(--row-hover); }
+    .cat-row.active { background: var(--row-sel); }
+    .cat-n { font-size: 10px; color: var(--text-dim); text-align: right; }
+    .cat-src { font-size: 11px; color: var(--text-sec);
+      display: flex; align-items: center; gap: 3px; flex-wrap: wrap; overflow: hidden; }
+    .cat-score { text-align: center; }
+    .cat-score-inner { font-size: 10px; font-weight: 700; background: #1a3a5c;
+      color: var(--blue-lt); padding: 2px 4px; border-radius: 2px; display: inline-block; }
+    .cat-score-mt { font-size: 9px; font-weight: 700; background: #2d1a56;
+      color: var(--purple-lt); padding: 1px 3px; border-radius: 2px;
+      display: block; text-align: center; margin-top: 1px; }
+    .cat-tgt { font-size: 11px; color: var(--text); }
+    .cat-detail {
+      border-top: 1px solid var(--border); padding: 10px 12px;
+      font-size: 11px; color: var(--text-sec); flex-shrink: 0;
+    }
+    .cat-detail-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: .4px;
+      color: var(--text-dim); margin-bottom: 6px; }
+    .cat-detail-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .cat-detail-val { color: var(--text); }
+
+    /* ── STATUS BAR ── */
+    .statusbar {
+      height: 22px; background: var(--surface); border-top: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 10px; gap: 14px;
+      font-size: 10px; color: var(--text-dim); flex-shrink: 0;
+    }
+    .statusbar b { color: var(--text-sec); font-weight: 400; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">P</div>
+  <div style="width:1px;height:18px;background:var(--border);flex-shrink:0"></div>
+  <span class="bc">PK testing project &nbsp;/&nbsp; <b>ICU XLIFF 1.2 theatre-restaurant-en-cs-TRA.mxliff</b> &nbsp;/&nbsp; Translation 1</span>
+  <span class="proto-tag">MF2</span>
+  <div class="topbar-r">
+    <div class="tm-pills">
+      <div class="tm-dot" style="background:var(--green)"></div><span style="font-size:11px;color:var(--text-sec)">TM</span>
+      <div class="tm-dot" style="background:var(--blue)"></div><span style="font-size:11px;color:var(--text-sec)">TB</span>
+      <div class="tm-dot" style="background:var(--purple-lt)"></div><span style="font-size:11px;color:var(--text-sec)">MT</span>
+    </div>
+    <button class="status-btn">Accepted ▾</button>
+    <div class="avatar">PA</div>
+  </div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <button class="tb"><b>B</b></button>
+  <button class="tb"><i>I</i></button>
+  <button class="tb"><u>U</u></button>
+  <button class="tb" style="text-decoration:line-through;font-size:11px">S</button>
+  <button class="tb" style="font-size:10px">x²</button>
+  <div class="tb-sep"></div>
+  <button class="tb">⊞</button><button class="tb">↺</button><button class="tb">⬡</button>
+  <div class="tb-sep"></div>
+  <button class="tb">✓</button><button class="tb">↕</button><button class="tb">✕</button>
+  <div class="tb-sep"></div>
+  <button class="tb">↩</button><button class="tb">↪</button>
+</div>
+
+<div class="main">
+  <div class="editor">
+
+    <!-- Filter row -->
+    <div class="filter-row">
+      <div class="fc">🔍 <input placeholder="Filter source (en)"></div>
+      <div class="fc">🔍 <input placeholder="Filter target (cs)"></div>
+      <div class="fc-clear">Clear filter</div>
+    </div>
+
+    <div class="seg-area">
+      <div class="seg-scroll">
+        <div class="icu-group">
+
+          <!-- Declarations bar -->
+          <div class="decl-bar">
+            <span class="mf2-badge-bar">ICU MF2</span>
+            <span class="decl-lbl">.input variables</span>
+            <div class="decl-chip"><span class="dv">$building</span><span class="ds">:</span><span class="df">string</span></div>
+            <div class="decl-chip"><span class="dv">$count</span><span class="ds">:</span><span class="df">plural</span></div>
+            <div class="decl-chip"><span class="dv">$gender</span><span class="ds">:</span><span class="df">string</span></div>
+            <span class="match-sep">→ .match on</span>
+            <div class="match-chip">$building &nbsp; $count :plural &nbsp; $gender</div>
+          </div>
+
+          <!-- Column headers -->
+          <div class="sel-hdr">
+            <div class="sh"></div>
+            <div class="sh k c1">$building</div>
+            <div class="sh k c2">$count</div>
+            <div class="sh k c3">$gender</div>
+            <div class="sh">Source (en)</div>
+            <div class="sh">Target (cs)</div>
+            <div class="sh"></div>
+          </div>
+
+          <div id="vrows"></div>
+        </div>
+      </div><!-- /seg-scroll -->
+
+      <!-- BOTTOM PANEL -->
+      <div class="bottom-panel" style="height:130px">
+        <div class="bp-bar">
+          <div class="bp-left">
+            <div class="bp-tab" onclick="bpTab('note',this)">Context note</div>
+            <div class="bp-tab active" onclick="bpTab('preview',this)">Preview</div>
+          </div>
+          <div class="bp-right">
+            <div class="bp-st active" onclick="bpSide('source',this)">Source</div>
+            <div class="bp-st" onclick="bpSide('target',this)">Target</div>
+            <div class="bp-st" onclick="bpSide('icu',this)">ICU</div>
+            <button class="bp-pm">−</button>
+            <button class="bp-pm">+</button>
+            <button class="bp-expand">⤢</button>
+          </div>
+        </div>
+        <div class="bp-content" id="bpContent"></div>
+      </div>
+    </div>
+  </div><!-- /editor -->
+
+  <!-- CAT / TM PANEL -->
+  <div class="cat-panel">
+    <div class="cat-hdr">CAT</div>
+    <div class="cat-list" id="catList"></div>
+    <div class="cat-detail" id="catDetail"></div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  Confirmed segments <b>0 / 17</b> · words <b>0 / 20</b> · chars <b>0 / 88</b>
+  · Active chars <b>5 / 5</b> · created by <b>PK_MS_AD</b> · modified by <b>PK_MS_AD</b>
+  · file: <b>ICU XLIFF 1.2 theatre-restaurant.xlf</b>
+</div>
+
+<script>
+// ── VARIANT DATA ─────────────────────────────────────────────────────────────
+// Three selectors: $building (string) × $count (plural) × $gender (string)
+// Czech plural: one=1, few=2–4, many=decimal, *=0/5+
+// Czech nouns:
+//   herečka (actress): jednu herečku / {n} herečky / {n} herečky / {n} hereček
+//   herec   (actor):   jednoho herce / {n} herce    / {n} herce    / {n} herců
+//   servírka (waitress): jednu servírku / {n} servírky / {n} servírky / {n} servírek
+//   číšník  (waiter):    jednoho číšníka / {n} číšníky / {n} číšníky / {n} číšníků
+const variants = [
+  // ── theatre ──────────────────────────────────────────────────────────────
+  { row:1,  k1:'theatre',    k2:'one',  k3:'female',
+    src:'You need one actress for this.',
+    tgt:'Na to potřebuješ jednu herečku.' },
+  { row:2,  k1:'theatre',    k2:'one',  k3:'*',
+    src:'You need one actor for this.',
+    tgt:'Na to potřebuješ jednoho herce.' },
+  { row:3,  k1:'theatre',    k2:'few',  k3:'female',
+    src:'You need {$count} actresses for this.',
+    tgt:'Na to potřebuješ {$count} herečky.' },
+  { row:4,  k1:'theatre',    k2:'few',  k3:'*',
+    src:'You need {$count} actors for this.',
+    tgt:'Na to potřebuješ {$count} herce.' },
+  { row:5,  k1:'theatre',    k2:'many', k3:'female',
+    src:'You need {$count} actresses for this.',
+    tgt:'Na to potřebuješ {$count} herečky.' },
+  { row:6,  k1:'theatre',    k2:'many', k3:'*',
+    src:'You need {$count} actors for this.',
+    tgt:'Na to potřebuješ {$count} herce.' },
+  { row:7,  k1:'theatre',    k2:'*',    k3:'female',
+    src:'You need {$count} actresses for this.',
+    tgt:'Na to potřebuješ {$count} hereček.' },
+  { row:8,  k1:'theatre',    k2:'*',    k3:'*',
+    src:'You need {$count} actors for this.',
+    tgt:'Na to potřebuješ {$count} herců.' },
+  // ── restaurant ───────────────────────────────────────────────────────────
+  { row:9,  k1:'restaurant', k2:'one',  k3:'female',
+    src:'You need one waitress for this.',
+    tgt:'Na to potřebuješ jednu servírku.' },
+  { row:10, k1:'restaurant', k2:'one',  k3:'*',
+    src:'You need one waiter for this.',
+    tgt:'Na to potřebuješ jednoho číšníka.' },
+  { row:11, k1:'restaurant', k2:'few',  k3:'female',
+    src:'You need {$count} waitresses for this.',
+    tgt:'Na to potřebuješ {$count} servírky.' },
+  { row:12, k1:'restaurant', k2:'few',  k3:'*',
+    src:'You need {$count} waiters for this.',
+    tgt:'Na to potřebuješ {$count} číšníky.' },
+  { row:13, k1:'restaurant', k2:'many', k3:'female',
+    src:'You need {$count} waitresses for this.',
+    tgt:'Na to potřebuješ {$count} servírky.' },
+  { row:14, k1:'restaurant', k2:'many', k3:'*',
+    src:'You need {$count} waiters for this.',
+    tgt:'Na to potřebuješ {$count} číšníky.' },
+  { row:15, k1:'restaurant', k2:'*',    k3:'female',
+    src:'You need {$count} waitresses for this.',
+    tgt:'Na to potřebuješ {$count} servírek.' },
+  { row:16, k1:'restaurant', k2:'*',    k3:'*',
+    src:'You need {$count} waiters for this.',
+    tgt:'Na to potřebuješ {$count} číšníků.' },
+  // ── required fallback ────────────────────────────────────────────────────
+  { row:17, k1:'*',          k2:'*',    k3:'*',
+    src:'You need nothing for this.',
+    tgt:'Na to nepotřebuješ nic.' },
+];
+
+const tmMatches = [
+  { n:1, src:'one actress',   score:'101', tgt:'herečku',   mt:false },
+  { n:2, src:'one actor',     score:'100', tgt:'herce',     mt:false },
+  { n:3, src:'{1} actress',   score:'99',  tgt:'herečku',   mt:false },
+  { n:4, src:'one waitress',  score:'95',  tgt:'servírku',  mt:false },
+  { n:5, src:'{7} actors',    score:'74',  tgt:'herců',     mt:false },
+  { n:6, src:'{2} waiters',   score:'52',  tgt:'číšníky',   mt:true  },
+];
+
+// ── GROUP SEPARATORS ─────────────────────────────────────────────────────────
+// Row indices (0-based) where a building-group separator should appear before
+const GROUP_BEFORE = new Set([8, 16]); // before row index 8 = restaurant; 16 = fallback
+
+let selIdx = 0;
+let bpLeftTab = 'preview';
+let bpRightTab = 'source';
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+function fmtHtml(t) {
+  return t.replace(/\{\$(\w+)\}/g, (_, n) => `<span class="ph">{$${n}}</span>`);
+}
+
+// Determine CSS class for a key cell
+function kCls(k, col) {
+  if (k === '*') return `c${col} wc`;
+  if (['one','few','many','other'].includes(k)) return `c${col} kw`; // plural category
+  return `c${col} ks`;                                                // string select value
+}
+
+// Render a key cell (wildcards get the stacked "any" sublabel)
+function vKeyHtml(k, col) {
+  const cls = kCls(k, col);
+  if (k === '*') {
+    return `<div class="v-key ${cls}"><span class="k-sym">*</span><span class="k-any">any</span></div>`;
+  }
+  return `<div class="v-key ${cls}">${k}</div>`;
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────────
+function renderVrows() {
+  const c = document.getElementById('vrows');
+  c.innerHTML = '';
+
+  variants.forEach((v, i) => {
+    // Insert a visual group separator before restaurant and fallback groups
+    if (GROUP_BEFORE.has(i)) {
+      const sep = document.createElement('div');
+      sep.className = 'group-sep';
+      const label = i === 8 ? 'restaurant' : 'fallback';
+      sep.innerHTML = `${label} <span>$building = ${v.k1}</span>`;
+      c.appendChild(sep);
+    }
+
+    const isFallback = v.k1 === '*' && v.k2 === '*' && v.k3 === '*';
+    const el = document.createElement('div');
+    el.className = 'vrow';
+    el.onclick = () => sel(i);
+    el.innerHTML =
+      `<div class="v-num">${v.row}</div>` +
+      vKeyHtml(v.k1, 1) +
+      vKeyHtml(v.k2, 2) +
+      vKeyHtml(v.k3, 3) +
+      `<div class="v-src">${fmtHtml(v.src)}</div>` +
+      `<div class="v-tgt">${fmtHtml(v.tgt)}</div>` +
+      `<div class="meta">
+        <div class="radio"></div>
+        <span class="score hi">${v.score || 101}</span>
+        <span class="b-icu">ICU</span>
+        ${isFallback ? '<span class="fallback-badge">fallback</span>' : ''}
+        <div class="m-acts">
+          <span class="mab">🔒</span><span class="mab">⚑</span><span class="mab">🔖</span>
+        </div>
+      </div>`;
+    c.appendChild(el);
+  });
+}
+
+function renderBp() {
+  const el = document.getElementById('bpContent');
+  if (bpLeftTab === 'note') {
+    el.innerHTML = '<span style="color:var(--text-dim);font-style:italic">No context note.</span>';
+    return;
+  }
+  const v = variants[selIdx];
+  if (!v) return;
+  const raw = bpRightTab === 'target' ? v.tgt : v.src;
+  el.innerHTML = fmtHtml(raw);
+}
+
+function renderCat() {
+  const list = document.getElementById('catList');
+  list.innerHTML = '';
+  tmMatches.forEach((m, i) => {
+    const el = document.createElement('div');
+    el.className = 'cat-row' + (i === 0 ? ' active' : '');
+    el.onclick = () => {
+      document.querySelectorAll('.cat-row').forEach((r, j) => r.classList.toggle('active', j === i));
+      renderCatDetail(m);
+    };
+    el.innerHTML =
+      `<div class="cat-n">${m.n}</div>` +
+      `<div class="cat-src">${fmtHtml(m.src)}</div>` +
+      `<div class="cat-score">
+        <span class="cat-score-inner">${m.score}</span>
+        ${m.mt ? '<span class="cat-score-mt">MT</span>' : ''}
+      </div>` +
+      `<div class="cat-tgt">${m.tgt}</div>`;
+    list.appendChild(el);
+  });
+  renderCatDetail(tmMatches[0]);
+}
+
+function renderCatDetail(m) {
+  document.getElementById('catDetail').innerHTML = `
+    <div class="cat-detail-lbl">TM · source comparison</div>
+    <div style="font-size:12px;color:var(--text);margin-bottom:8px">${fmtHtml(m.src)}</div>
+    <div class="cat-detail-row"><span>TM name</span><span class="cat-detail-val">I see you</span></div>
+    <div class="cat-detail-row"><span>Created</span><span class="cat-detail-val">Feb 18, 2023 · PK_MS_AD</span></div>
+    <div class="cat-detail-row"><span>Modified</span><span class="cat-detail-val">Oct 3, 2023 · PK_MS_AD</span></div>`;
+}
+
+function sel(i) {
+  selIdx = i;
+  document.querySelectorAll('.vrow').forEach((el, j) => el.classList.toggle('active', j === i));
+  renderBp();
+}
+
+function bpTab(tab, el) {
+  bpLeftTab = tab;
+  document.querySelectorAll('.bp-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderBp();
+}
+
+function bpSide(tab, el) {
+  bpRightTab = tab;
+  document.querySelectorAll('.bp-st').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderBp();
+}
+
+renderVrows();
+renderCat();
+sel(0);
+</script>
+</body>
+</html>
